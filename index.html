@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Reçus - Sylla Mamadou</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Librairies pour la génération de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Styles pour l'impression (conservation pour impression alternative) */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #preview-container, #preview-container * {
+                visibility: visible;
+            }
+            #preview-container {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none;
+            }
+             /* Forcer l'impression des couleurs de fond */
+            .print-color-adjust-exact {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- COLONNE FORMULAIRE -->
+            <div class="no-print bg-white p-6 sm:p-8 rounded-2xl shadow-lg">
+                <h1 class="text-2xl font-bold text-gray-800 mb-6">Générateur de Document</h1>
+                
+                <!-- Type de Document -->
+                <div class="mb-6">
+                    <label for="docType" class="block text-sm font-medium text-gray-700 mb-1">Type de document</label>
+                    <select id="docType" class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="Reçu">Reçu (Paiement reçu)</option>
+                        <option value="Facture">Facture (Demande de paiement)</option>
+                    </select>
+                </div>
+
+                <!-- Sections du formulaire -->
+                <div class="space-y-6">
+                    <!-- Prestataire -->
+                    <fieldset class="border-t border-gray-200 pt-4">
+                        <legend class="text-lg font-semibold text-gray-900">Vos Informations</legend>
+                        <div class="mt-4 grid grid-cols-1 gap-y-4 gap-x-4 sm:grid-cols-2">
+                            <div class="sm:col-span-2">
+                                <label for="prestataireNom" class="block text-sm font-medium text-gray-700">Nom</label>
+                                <input type="text" id="prestataireNom" value="Sylla Mamadou" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                             <div class="sm:col-span-2">
+                                <label for="prestataireTitre" class="block text-sm font-medium text-gray-700">Titre / Profession</label>
+                                <input type="text" id="prestataireTitre" value="Community Manager & Graphiste Designer" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div>
+                                <label for="prestataireEmail" class="block text-sm font-medium text-gray-700">Email</label>
+                                <input type="email" id="prestataireEmail" value="syllasyllas@icloud.com" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div>
+                                <label for="prestataireTel" class="block text-sm font-medium text-gray-700">Téléphone</label>
+                                <input type="tel" id="prestataireTel" value="07 58 24 55 30" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="prestataireAdresse" class="block text-sm font-medium text-gray-700">Adresse</label>
+                                <input type="text" id="prestataireAdresse" value="Abidjan, Côte d'Ivoire" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="logoUrl" class="block text-sm font-medium text-gray-700">URL du Logo</label>
+                                <input type="text" id="logoUrl" value="https://i.postimg.cc/50BM3SCS/Design-sans-titre-1-2.png" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- Client -->
+                    <fieldset class="border-t border-gray-200 pt-4">
+                        <legend class="text-lg font-semibold text-gray-900">Informations du Client</legend>
+                        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div class="sm:col-span-2">
+                                <label for="clientNom" class="block text-sm font-medium text-gray-700">Nom de l'entreprise</label>
+                                <input type="text" id="clientNom" value="IVOIRE FITNESS" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div>
+                                <label for="clientInfo1" class="block text-sm font-medium text-gray-700">Info 1 (ex: RCCM)</label>
+                                <input type="text" id="clientInfo1" value="RCCM : CI-ABJ-03-2025-B12-03628" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div>
+                                <label for="clientInfo2" class="block text-sm font-medium text-gray-700">Info 2 (ex: CC)</label>
+                                <input type="text" id="clientInfo2" value="CC : 2504806 E" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div>
+                                <label for="clientEmail" class="block text-sm font-medium text-gray-700">Email</label>
+                                <input type="email" id="clientEmail" value="ivoirefitness2025@gmail.com" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div>
+                                <label for="clientTel" class="block text-sm font-medium text-gray-700">Téléphone</label>
+                                <input type="tel" id="clientTel" value="07 13 70 73 73" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- Infos Document -->
+                     <fieldset class="border-t border-gray-200 pt-4">
+                        <legend class="text-lg font-semibold text-gray-900">Détails du Document</legend>
+                        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="docNumero" class="block text-sm font-medium text-gray-700">Numéro</label>
+                                <input type="text" id="docNumero" value="2025-051" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div>
+                                <label for="docDate" class="block text-sm font-medium text-gray-700">Date</label>
+                                <input type="date" id="docDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- Prestations -->
+                    <fieldset class="border-t border-gray-200 pt-4">
+                        <legend class="text-lg font-semibold text-gray-900">Prestations</legend>
+                        <div id="items-container" class="mt-4 space-y-4">
+                            <!-- Items will be injected here by JS -->
+                        </div>
+                        <button id="addItemBtn" class="mt-4 text-sm font-medium text-indigo-600 hover:text-indigo-500">+ Ajouter une ligne</button>
+                    </fieldset>
+                </div>
+
+                <!-- Actions -->
+                <div class="mt-8 border-t border-gray-200 pt-6">
+                    <button id="generatePdfBtn" class="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition disabled:bg-indigo-400">
+                        Générer le PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- COLONNE APERÇU -->
+            <div id="preview-container" class="bg-white shadow-2xl rounded-lg">
+                <div class="p-8 md:p-12">
+                    <header class="flex flex-col sm:flex-row justify-between items-start pb-8 border-b border-gray-200">
+                        <div class="flex items-center gap-4">
+                            <img id="previewLogo" src="https://i.postimg.cc/50BM3SCS/Design-sans-titre-1-2.png" alt="Logo" class="h-20 w-20 object-cover">
+                            <div>
+                                <h1 id="previewPrestataireNom" class="text-3xl font-bold text-gray-800">Sylla Mamadou</h1>
+                                <p id="previewPrestataireTitre" class="text-sm text-gray-500 mt-1">Community Manager & Graphiste Designer</p>
+                            </div>
+                        </div>
+                        <div class="text-left sm:text-right mt-6 sm:mt-0">
+                            <h2 id="previewDocType" class="text-2xl font-semibold text-gray-700 uppercase tracking-wider">Reçu</h2>
+                            <p class="text-sm text-gray-500 mt-1">N°: <span id="previewDocNumero" class="font-medium text-gray-600">2025-051</span></p>
+                            <p class="text-sm text-gray-500">Date: <span id="previewDocDate" class="font-medium text-gray-600">01/10/2025</span></p>
+                        </div>
+                    </header>
+
+                    <section class="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-8 mt-8">
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Prestataire</h3>
+                            <p id="previewPrestataireNom2" class="font-semibold text-gray-800">Sylla Mamadou</p>
+                            <p id="previewPrestataireEmail" class="text-gray-600">syllasyllas@icloud.com</p>
+                            <p id="previewPrestataireTel" class="text-gray-600">07 58 24 55 30</p>
+                            <p id="previewPrestataireAdresse" class="text-gray-600">Abidjan, Côte d'Ivoire</p>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Client</h3>
+                            <p id="previewClientNom" class="font-semibold text-gray-800">IVOIRE FITNESS</p>
+                            <p id="previewClientInfo1" class="text-gray-600">RCCM : CI-ABJ-03-2025-B12-03628</p>
+                            <p id="previewClientInfo2" class="text-gray-600">CC : 2504806 E</p>
+                            <p id="previewClientEmail" class="text-gray-600">ivoirefitness2025@gmail.com</p>
+                            <p id="previewClientTel" class="text-gray-600">07 13 70 73 73</p>
+                        </div>
+                    </section>
+
+                    <section class="mt-12">
+                        <div class="overflow-x-auto rounded-lg border border-gray-200">
+                            <table class="min-w-full divide-y-2 divide-gray-200 bg-white text-sm">
+                                <thead class="bg-gray-50 print-color-adjust-exact">
+                                    <tr>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Description</th>
+                                        <th scope="col" class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Montant</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="preview-items" class="divide-y divide-gray-200">
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="mt-8 flex flex-col sm:flex-row justify-between items-start gap-8">
+                        <div id="status-badge-container" class="w-full sm:w-auto">
+                            <!-- Badge sera injecté ici -->
+                        </div>
+                        <div class="w-full max-w-sm sm:ml-auto">
+                            <div class="flex justify-between py-2">
+                                <span class="text-sm font-medium text-gray-600">Sous-total</span>
+                                <span id="previewSubtotal" class="text-sm text-gray-700">0 CFA</span>
+                            </div>
+                            <hr class="my-2 border-t-2 border-dashed border-gray-300">
+                            <div class="flex justify-between items-center py-2 bg-gray-50 p-4 rounded-lg print-color-adjust-exact">
+                                <span id="total-label" class="text-base font-bold text-gray-800">TOTAL PAYÉ</span>
+                                <span id="previewTotal" class="text-xl font-bold text-gray-900">0 CFA</span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const { jsPDF } = window.jspdf;
+
+        // --- FONCTION DE GÉNÉRATION PDF ---
+        function generatePDF() {
+            const pdfElement = document.getElementById('preview-container');
+            const pdfButton = document.getElementById('generatePdfBtn');
+            const originalButtonText = pdfButton.innerHTML;
+            
+            pdfButton.disabled = true;
+            pdfButton.innerHTML = `
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Génération en cours...`;
+
+            html2canvas(pdfElement, { 
+                scale: 2, // Améliore la qualité de l'image capturée
+                useCORS: true // Nécessaire si le logo vient d'une autre URL
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const canvasWidth = canvas.width;
+                const canvasHeight = canvas.height;
+                const ratio = canvasWidth / canvasHeight;
+                const pdfHeight = pdfWidth / ratio;
+                
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                
+                const docType = document.getElementById('docType').value;
+                const docNumero = document.getElementById('docNumero').value;
+                const clientNom = document.getElementById('clientNom').value.replace(/\s+/g, '_');
+                const fileName = `${docType}_${docNumero}_${clientNom}.pdf`;
+
+                pdf.save(fileName);
+
+                pdfButton.disabled = false;
+                pdfButton.innerHTML = originalButtonText;
+
+            }).catch(err => {
+                console.error("Erreur lors de la génération du PDF:", err);
+                alert("Une erreur est survenue lors de la génération du PDF. Consultez la console pour plus de détails.");
+                pdfButton.disabled = false;
+                pdfButton.innerHTML = originalButtonText;
+            });
+        }
+        
+        document.getElementById('generatePdfBtn').addEventListener('click', generatePDF);
+
+
+        // --- INITIALISATION ---
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('docDate').value = today;
+
+        // --- MAPPAGE DES CHAMPS ---
+        const fields = {
+            'docType': { target: 'previewDocType', type: 'select' },
+            'prestataireNom': { targets: ['previewPrestataireNom', 'previewPrestataireNom2'] },
+            'prestataireTitre': { target: 'previewPrestataireTitre' },
+            'prestataireEmail': { target: 'previewPrestataireEmail' },
+            'prestataireTel': { target: 'previewPrestataireTel' },
+            'prestataireAdresse': { target: 'previewPrestataireAdresse' },
+            'logoUrl': { target: 'previewLogo', type: 'image' },
+            'clientNom': { target: 'previewClientNom' },
+            'clientInfo1': { target: 'previewClientInfo1' },
+            'clientInfo2': { target: 'previewClientInfo2' },
+            'clientEmail': { target: 'previewClientEmail' },
+            'clientTel': { target: 'previewClientTel' },
+            'docNumero': { target: 'previewDocNumero' },
+            'docDate': { target: 'previewDocDate', type: 'date' },
+        };
+        
+        Object.keys(fields).forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', updatePreview);
+            }
+        });
+
+        // --- GESTION DES PRESTATIONS ---
+        const itemsContainer = document.getElementById('items-container');
+        const addItemBtn = document.getElementById('addItemBtn');
+        let itemId = 0;
+
+        function createItem(title = '', description = '', amount = '') {
+            itemId++;
+            const itemHTML = `
+                <div id="item-form-${itemId}" class="p-4 border rounded-lg bg-gray-50 relative">
+                    <input type="text" placeholder="Titre de la prestation" value="${title}" class="item-title text-md font-medium block w-full rounded-md border-gray-300 shadow-sm mb-2">
+                    <textarea placeholder="Description détaillée..." class="item-desc block w-full text-sm rounded-md border-gray-300 shadow-sm mb-2">${description}</textarea>
+                    <input type="number" placeholder="Montant" value="${amount}" class="item-amount block w-1/3 ml-auto text-right rounded-md border-gray-300 shadow-sm">
+                    <button class="removeItemBtn absolute top-2 right-2 text-gray-400 hover:text-red-500" data-id="${itemId}">&times;</button>
+                </div>
+            `;
+            itemsContainer.insertAdjacentHTML('beforeend', itemHTML);
+            attachItemListeners(itemId);
+        }
+
+        function attachItemListeners(id) {
+            const itemForm = document.getElementById(`item-form-${id}`);
+            itemForm.addEventListener('input', updatePreview);
+            itemForm.querySelector('.removeItemBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById(`item-form-${id}`).remove();
+                updatePreview();
+            });
+        }
+        
+        addItemBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            createItem();
+            updatePreview();
+        });
+        
+        // --- MISE À JOUR DE L'APERÇU ---
+        function updatePreview() {
+            Object.entries(fields).forEach(([id, config]) => {
+                const value = document.getElementById(id).value;
+                const targets = Array.isArray(config.targets) ? config.targets : [config.target];
+                
+                targets.forEach(targetId => {
+                    const targetEl = document.getElementById(targetId);
+                    if (targetEl) {
+                        if (config.type === 'image') {
+                            targetEl.src = value;
+                        } else if (config.type === 'date') {
+                             targetEl.textContent = value ? new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
+                        }
+                         else {
+                            targetEl.textContent = value;
+                        }
+                    }
+                });
+            });
+
+            const docType = document.getElementById('docType').value;
+            const isReceipt = docType === 'Reçu';
+            const statusBadgeContainer = document.getElementById('status-badge-container');
+            
+            if (isReceipt) {
+                document.getElementById('previewDocType').textContent = 'Reçu';
+                document.getElementById('total-label').textContent = 'TOTAL PAYÉ';
+                statusBadgeContainer.innerHTML = `<span class="inline-block bg-green-100 text-green-800 text-sm font-semibold px-4 py-2 rounded-full border border-green-300 print-color-adjust-exact">STATUT : PAYÉ</span>`;
+            } else {
+                document.getElementById('previewDocType').textContent = 'Facture';
+                document.getElementById('total-label').textContent = 'TOTAL À PAYER';
+                statusBadgeContainer.innerHTML = `<span class="inline-block bg-yellow-100 text-yellow-800 text-sm font-semibold px-4 py-2 rounded-full border border-yellow-300 print-color-adjust-exact">STATUT : NON PAYÉ</span>`;
+            }
+
+            const previewItems = document.getElementById('preview-items');
+            previewItems.innerHTML = '';
+            let subtotal = 0;
+            const itemForms = itemsContainer.querySelectorAll('[id^="item-form-"]');
+
+            if (itemForms.length === 0) {
+                 previewItems.innerHTML = '<tr><td colspan="2" class="px-6 py-4 text-center text-gray-500">Aucune prestation ajoutée.</td></tr>';
+            } else {
+                itemForms.forEach(itemForm => {
+                    const title = itemForm.querySelector('.item-title').value;
+                    const desc = itemForm.querySelector('.item-desc').value;
+                    const amount = parseFloat(itemForm.querySelector('.item-amount').value) || 0;
+                    subtotal += amount;
+
+                    const previewItemHTML = `
+                        <tr>
+                            <td class="px-6 py-4">
+                                <p class="font-medium text-gray-800">${title}</p>
+                                <p class="text-xs text-gray-500 mt-1">${desc}</p>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-gray-700 align-top">${formatCurrency(amount)}</td>
+                        </tr>
+                    `;
+                    previewItems.insertAdjacentHTML('beforeend', previewItemHTML);
+                });
+            }
+
+            document.getElementById('previewSubtotal').textContent = formatCurrency(subtotal);
+            document.getElementById('previewTotal').textContent = formatCurrency(subtotal);
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', minimumFractionDigits: 0 }).format(amount).replace('FCFA', 'CFA').trim();
+        }
+
+        // --- DÉMARRAGE ---
+        createItem(
+            'Prestation de Community Management & Création de Contenu Digital', 
+            'Gestion et animation des réseaux sociaux, planning éditorial, conception de visuels, infographies et courtes vidéos pour les plateformes digitales.', 
+            '120000'
+        );
+        updatePreview();
+    });
+</script>
+</body>
+</html>
+
